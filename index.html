@@ -1,0 +1,2873 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Code Rewrite Practice</title>
+<style>
+  :root {
+    --bg: #1a1a2e; --text: #e0e0e0; --card-bg: #16213e; --card-border: #0f3460;
+    --input-bg: #0d1117; --input-text: #c9d1d9; --input-border: #30363d;
+    --muted: #888; --desc: #b0b0b0; --accent: #e94560; --accent-hover: #e94560;
+    --cat-bg: #0f3460; --cat-text: #7ec8e3;
+    --solution-text: #7ee787; --green: #7ee787; --green-bg: #238636;
+    --blue: #58a6ff; --blue-bg: #1f6feb; --red: #f85149;
+  }
+  body.light {
+    --bg: #f5f5f5; --text: #1a1a2e; --card-bg: #ffffff; --card-border: #d0d7de;
+    --input-bg: #f6f8fa; --input-text: #24292f; --input-border: #d0d7de;
+    --muted: #656d76; --desc: #444; --accent: #cf222e; --accent-hover: #a40e26;
+    --cat-bg: #ddf4ff; --cat-text: #0969da;
+    --solution-text: #116329; --green: #1a7f37; --green-bg: #2da44e;
+    --blue: #0969da; --blue-bg: #0969da; --red: #cf222e;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: 'SF Mono', 'Fira Code', 'Consolas', monospace;
+    background: var(--bg); color: var(--text);
+    min-height: 100vh; padding: 2rem; transition: background 0.3s, color 0.3s;
+  }
+  h1 { text-align: center; color: var(--accent); margin-bottom: 1.5rem; font-size: 1.6rem; }
+  .controls {
+    display: flex; justify-content: center; gap: 0.75rem;
+    margin-bottom: 1.5rem; flex-wrap: wrap;
+  }
+  button {
+    background: var(--card-bg); color: var(--text); border: 1px solid var(--accent);
+    padding: 0.5rem 1.2rem; border-radius: 6px; cursor: pointer;
+    font-family: inherit; font-size: 0.85rem; transition: all 0.2s;
+  }
+  button:hover { background: var(--accent-hover); color: #fff; }
+  button.active { background: var(--accent); color: #fff; }
+  .category-filters {
+    display: flex; justify-content: center; gap: 0.5rem;
+    margin-bottom: 1.5rem; flex-wrap: wrap;
+  }
+  .category-filters button { font-size: 0.75rem; padding: 0.3rem 0.8rem; border-color: var(--card-border); }
+  .category-filters button.active { background: var(--cat-bg); border-color: var(--cat-bg); color: var(--cat-text); }
+  .card {
+    background: var(--card-bg);
+    border-radius: 10px; padding: 1.5rem; border: 1px solid var(--card-border);
+  }
+  .snippet-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.75rem; }
+  .snippet-title { font-size: 1.1rem; color: var(--accent); font-weight: bold; }
+  .snippet-counter { color: var(--muted); font-size: 0.8rem; }
+  .snippet-category {
+    display: inline-block; background: var(--cat-bg); color: var(--cat-text);
+    padding: 0.15rem 0.6rem; border-radius: 12px; font-size: 0.7rem; margin-bottom: 0.5rem;
+  }
+  .snippet-description { color: var(--desc); margin-bottom: 1rem; line-height: 1.5; font-size: 0.9rem; }
+  .editor-area {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;
+  }
+  .editor-area.solution-hidden { grid-template-columns: 1fr; }
+  .pane-label { color: var(--muted); font-size: 0.75rem; margin-bottom: 0.3rem; text-transform: uppercase; letter-spacing: 0.05em; }
+  textarea {
+    width: 100%; min-height: 350px; background: var(--input-bg); color: var(--input-text);
+    border: 1px solid var(--input-border); border-radius: 6px; padding: 1rem;
+    font-family: 'SF Mono', 'Fira Code', 'Consolas', monospace;
+    font-size: 0.85rem; line-height: 1.5; resize: vertical; tab-size: 4;
+  }
+  textarea:focus { outline: none; border-color: var(--accent); }
+  textarea.readonly { color: var(--solution-text); cursor: default; }
+  .btn-row { display: flex; gap: 0.75rem; justify-content: center; }
+  .btn-row button { min-width: 140px; }
+  .hidden { display: none; }
+  .key-points { margin-top: 0.75rem; padding: 0.75rem; background: var(--input-bg); border-radius: 6px; border-left: 3px solid var(--accent); }
+  .key-points h4 { color: var(--accent); font-size: 0.8rem; margin-bottom: 0.4rem; }
+  .key-points ul { padding-left: 1.2rem; font-size: 0.8rem; color: var(--desc); }
+  .key-points li { margin-bottom: 0.2rem; }
+  .progress-bar {
+    margin: 0 auto 1rem auto; background: var(--card-bg);
+    border-radius: 8px; padding: 0.75rem 1rem; border: 1px solid var(--card-border);
+    display: flex; align-items: center; gap: 1rem;
+  }
+  .progress-bar .bar-track { flex: 1; height: 10px; background: var(--input-bg); border-radius: 5px; overflow: hidden; }
+  .progress-bar .bar-fill { height: 100%; background: var(--green); border-radius: 5px; transition: width 0.3s; }
+  .progress-bar .bar-label { color: var(--muted); font-size: 0.8rem; white-space: nowrap; }
+  .done-indicator { display: inline-block; margin-left: 0.5rem; color: var(--green); font-size: 0.9rem; }
+  button.done-btn { border-color: var(--green); }
+  button.done-btn.active { background: var(--green-bg); border-color: var(--green); color: #fff; }
+  button.check-btn { border-color: var(--blue); }
+  button.check-btn:hover { background: var(--blue-bg); border-color: var(--blue); }
+  button.check-btn.loading { opacity: 0.6; pointer-events: none; }
+  button.theme-btn { border-color: var(--muted); min-width: auto; padding: 0.5rem 0.7rem; font-size: 1rem; }
+  button.theme-btn:hover { background: var(--muted); }
+  .api-key-row {
+    margin: 0 auto 0.75rem auto;
+    display: flex; justify-content: center; align-items: center; gap: 0.5rem;
+  }
+  .api-key-row label { color: var(--muted); font-size: 0.75rem; }
+  .api-key-row input {
+    background: var(--input-bg); color: var(--input-text); border: 1px solid var(--input-border);
+    border-radius: 4px; padding: 0.3rem 0.6rem; font-family: inherit;
+    font-size: 0.75rem; width: 320px;
+  }
+  .api-key-row input:focus { outline: none; border-color: var(--blue); }
+  .feedback-panel {
+    margin-top: 0.75rem; padding: 0.75rem; background: var(--input-bg);
+    border-radius: 6px; border-left: 3px solid var(--blue);
+    font-size: 0.85rem; line-height: 1.5; color: var(--input-text);
+    white-space: pre-wrap;
+  }
+  .feedback-panel.pass { border-left-color: var(--green); }
+  .feedback-panel.fail { border-left-color: var(--red); }
+  .feedback-panel h4 { margin-bottom: 0.4rem; font-size: 0.85rem; }
+  .feedback-panel h4.pass { color: var(--green); }
+  .feedback-panel h4.fail { color: var(--red); }
+  .feedback-panel h4.loading { color: var(--blue); }
+
+  /* Page layout: card + chat sidebar */
+  .page-layout { display: flex; gap: 1rem; align-items: flex-start; }
+  .card { flex: 1; min-width: 0; }
+  .chat-sidebar {
+    width: 320px; flex-shrink: 0; background: var(--card-bg);
+    border: 1px solid var(--card-border); border-radius: 10px;
+    display: flex; flex-direction: column;
+    height: 600px; position: sticky; top: 2rem;
+  }
+  .editor-area { margin-bottom: 1rem; }
+  .chat-header {
+    padding: 0.75rem 1rem; border-bottom: 1px solid var(--card-border);
+    font-size: 0.85rem; font-weight: bold; color: var(--accent);
+  }
+  .chat-messages {
+    flex: 1; overflow-y: auto; padding: 0.75rem;
+    display: flex; flex-direction: column; gap: 0.5rem;
+    min-height: 0;
+  }
+  .chat-msg {
+    padding: 0.5rem 0.75rem; border-radius: 8px; font-size: 0.8rem;
+    line-height: 1.4; white-space: pre-wrap; word-wrap: break-word;
+  }
+  .chat-msg.user {
+    background: var(--accent); color: #fff; align-self: flex-end;
+    max-width: 85%; border-bottom-right-radius: 2px;
+  }
+  .chat-msg.assistant {
+    background: var(--input-bg); color: var(--input-text); align-self: flex-start;
+    max-width: 85%; border-bottom-left-radius: 2px;
+  }
+  .chat-input-row {
+    padding: 0.5rem; border-top: 1px solid var(--card-border);
+    display: flex; gap: 0.4rem;
+  }
+  .chat-input-row input {
+    flex: 1; background: var(--input-bg); color: var(--input-text);
+    border: 1px solid var(--input-border); border-radius: 4px;
+    padding: 0.4rem 0.6rem; font-family: inherit; font-size: 0.8rem;
+  }
+  .chat-input-row input:focus { outline: none; border-color: var(--blue); }
+  .chat-input-row button {
+    padding: 0.4rem 0.8rem; font-size: 0.8rem; min-width: auto;
+    border-color: var(--blue);
+  }
+  .chat-input-row button:hover { background: var(--blue-bg); }
+  .chat-msg.loading-dots { animation: pulse 1s infinite; color: var(--muted); }
+  @keyframes pulse { 0%,100% { opacity: 0.4; } 50% { opacity: 1; } }
+</style>
+</head>
+<body>
+
+<h1>Code Rewrite Practice</h1>
+
+<div class="controls">
+  <button onclick="prevSnippet()">&#9664; Prev</button>
+  <button onclick="nextSnippet()">Next &#9654;</button>
+  <button onclick="randomSnippet()">Random</button>
+  <button id="toggleBtn" onclick="toggleSolution()">Show Solution</button>
+  <button onclick="clearEditor()">Reset</button>
+  <button id="checkBtn" class="check-btn" onclick="checkCode()">Check</button>
+  <button class="theme-btn" onclick="toggleTheme()" id="themeBtn" title="Toggle light/dark mode">&#9789;</button>
+  <button id="doneBtn" class="done-btn" onclick="toggleDone()">Mark Done</button>
+</div>
+
+<div class="api-key-row">
+  <label>OpenRouter API Key:</label>
+  <input type="password" id="apiKey" placeholder="sk-or-..." />
+</div>
+
+<div class="category-filters" id="categoryFilters"></div>
+
+<div class="progress-bar">
+  <span class="bar-label" id="progressLabel">0 / 0 done</span>
+  <div class="bar-track"><div class="bar-fill" id="progressFill" style="width:0%"></div></div>
+</div>
+
+<div class="page-layout">
+  <div class="card">
+    <div class="snippet-header">
+      <span><span class="snippet-title" id="title"></span><span class="done-indicator" id="doneIndicator"></span></span>
+      <span class="snippet-counter" id="counter"></span>
+    </div>
+    <span class="snippet-category" id="category"></span>
+    <div class="snippet-description" id="description"></div>
+
+    <div class="editor-area" id="editorArea">
+      <div>
+        <div class="pane-label">Your Code</div>
+        <textarea id="userCode" placeholder="Write your implementation here..." spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off"></textarea>
+      </div>
+      <div id="solutionPane" class="hidden">
+        <div class="pane-label">Reference Solution</div>
+        <textarea id="solutionCode" class="readonly" readonly spellcheck="false"></textarea>
+      </div>
+    </div>
+
+    <div id="feedbackPanel" class="feedback-panel hidden"></div>
+
+    <div id="keyPoints" class="key-points hidden">
+      <h4>Key Points to Remember</h4>
+      <ul id="keyPointsList"></ul>
+    </div>
+
+    <div class="btn-row">
+      <button onclick="toggleKeyPoints()">Toggle Key Points</button>
+    </div>
+  </div>
+
+  <div class="chat-sidebar" id="chatSidebar">
+    <div class="chat-header">Ask AI</div>
+    <div class="chat-messages" id="chatMessages"></div>
+    <div class="chat-input-row">
+      <input type="text" id="chatInput" placeholder="Ask about this snippet..." autocomplete="off" autocorrect="off" autocapitalize="off" />
+      <button onclick="sendChat()" id="chatSendBtn">Send</button>
+    </div>
+  </div>
+</div>
+
+
+<script>
+const snippets = [
+
+// ===================== GRAPH ALGORITHMS =====================
+
+{
+  title: "BFS (Breadth-First Search)",
+  category: "graph",
+  description: "BFS on an adjacency list graph. Return the shortest distance from source to all reachable nodes.",
+  boilerplate: `from collections import deque
+
+def bfs(graph, source):
+    # graph: dict of node -> list of neighbors
+    # return: dict of node -> shortest distance from source
+    pass`,
+  solution: `from collections import deque
+
+def bfs(graph, source):
+    dist = {source: 0}
+    queue = deque([source])
+    while queue:
+        node = queue.popleft()
+        for nei in graph[node]:
+            if nei not in dist:
+                dist[nei] = dist[node] + 1
+                queue.append(nei)
+    return dist`,
+  keyPoints: [
+    "Mark visited when ADDING to queue, not when popping",
+    "deque for O(1) popleft — list.pop(0) is O(n)",
+    "Gives shortest path in unweighted graphs",
+    "O(V+E) time, O(V) space",
+  ]
+},
+
+{
+  title: "DFS (Depth-First Search)",
+  category: "graph",
+  description: "Iterative DFS on an adjacency list. Return all nodes reachable from source.",
+  boilerplate: `def dfs(graph, source):
+    # graph: dict of node -> list of neighbors
+    # return: set of all reachable nodes
+    pass`,
+  solution: `def dfs(graph, source):
+    visited = set()
+    stack = [source]
+    while stack:
+        node = stack.pop()
+        if node in visited:
+            continue
+        visited.add(node)
+        for nei in graph[node]:
+            if nei not in visited:
+                stack.append(nei)
+    return visited`,
+  keyPoints: [
+    "Check visited on pop (not push) for iterative DFS",
+    "For recursive DFS, mark visited before recursing",
+    "Stack instead of queue is the only difference from BFS",
+    "O(V+E) time, O(V) space",
+  ]
+},
+
+{
+  title: "DFS Recursive",
+  category: "graph",
+  description: "Recursive DFS. Return all nodes reachable from source.",
+  boilerplate: `def dfs(graph, source, visited=None):
+    # return: set of all reachable nodes
+    pass`,
+  solution: `def dfs(graph, source, visited=None):
+    if visited is None:
+        visited = set()
+    visited.add(source)
+    for nei in graph[source]:
+        if nei not in visited:
+            dfs(graph, nei, visited)
+    return visited`,
+  keyPoints: [
+    "Mark visited BEFORE recursing to avoid cycles",
+    "Default mutable arg trick — use None + check",
+    "Call stack depth = longest path, can hit recursion limit",
+    "Backtracking variant: remove from visited after recursing",
+  ]
+},
+
+{
+  title: "Dijkstra's Shortest Path",
+  category: "graph",
+  description: "Dijkstra's algorithm using a min-heap. Graph is adjacency list with (neighbor, weight) tuples. Return shortest distances from source.",
+  boilerplate: `import heapq
+
+def dijkstra(graph, source):
+    # graph: dict of node -> list of (neighbor, weight)
+    # return: dict of node -> shortest distance
+    pass`,
+  solution: `import heapq
+
+def dijkstra(graph, source):
+    dist = {source: 0}
+    heap = [(0, source)]
+    while heap:
+        d, node = heapq.heappop(heap)
+        if d > dist.get(node, float('inf')):
+            continue
+        for nei, w in graph[node]:
+            nd = d + w
+            if nd < dist.get(nei, float('inf')):
+                dist[nei] = nd
+                heapq.heappush(heap, (nd, nei))
+    return dist`,
+  keyPoints: [
+    "Skip stale entries: if d > dist[node], we already found a better path",
+    "No decrease-key needed — just push duplicates and skip stale ones",
+    "Only works with non-negative weights",
+    "O((V+E) log V) time",
+  ]
+},
+
+{
+  title: "Topological Sort (Kahn's / BFS)",
+  category: "graph",
+  description: "Kahn's algorithm: BFS-based topological sort. Return ordering or empty list if cycle exists.",
+  boilerplate: `from collections import deque, defaultdict
+
+def topo_sort(num_nodes, edges):
+    # edges: list of (u, v) meaning u -> v
+    # return: list of nodes in topological order, or [] if cycle
+    pass`,
+  solution: `from collections import deque, defaultdict
+
+def topo_sort(num_nodes, edges):
+    graph = defaultdict(list)
+    in_degree = [0] * num_nodes
+    for u, v in edges:
+        graph[u].append(v)
+        in_degree[v] += 1
+
+    queue = deque(i for i in range(num_nodes) if in_degree[i] == 0)
+    order = []
+    while queue:
+        node = queue.popleft()
+        order.append(node)
+        for nei in graph[node]:
+            in_degree[nei] -= 1
+            if in_degree[nei] == 0:
+                queue.append(nei)
+
+    return order if len(order) == num_nodes else []`,
+  keyPoints: [
+    "Start with all nodes with in-degree 0",
+    "If result length < num_nodes, there's a cycle",
+    "Used for: course schedule, build order, alien dictionary",
+    "O(V+E) time",
+  ]
+},
+
+{
+  title: "Union-Find (Disjoint Set)",
+  category: "graph",
+  description: "Union-Find with path compression and union by rank. Support find and union operations.",
+  boilerplate: `class UnionFind:
+    def __init__(self, n):
+        pass
+
+    def find(self, x):
+        # return root of x, with path compression
+        pass
+
+    def union(self, x, y):
+        # merge sets of x and y, return False if already same set
+        pass`,
+  solution: `class UnionFind:
+    def __init__(self, n):
+        self.parent = list(range(n))
+        self.rank = [0] * n
+
+    def find(self, x):
+        if self.parent[x] != x:
+            self.parent[x] = self.find(self.parent[x])
+        return self.parent[x]
+
+    def union(self, x, y):
+        px, py = self.find(x), self.find(y)
+        if px == py:
+            return False
+        if self.rank[px] < self.rank[py]:
+            px, py = py, px
+        self.parent[py] = px
+        if self.rank[px] == self.rank[py]:
+            self.rank[px] += 1
+        return True`,
+  keyPoints: [
+    "Path compression in find: point directly to root",
+    "Union by rank: attach shorter tree under taller",
+    "union() returns False if already connected — useful for cycle detection",
+    "Nearly O(1) amortized per operation",
+  ]
+},
+
+{
+  title: "Kruskal's MST",
+  category: "graph",
+  description: "Minimum spanning tree using Kruskal's algorithm. Edges are (weight, u, v). Return MST edges and total weight.",
+  boilerplate: `def kruskal(n, edges):
+    # n: number of nodes
+    # edges: list of (weight, u, v)
+    # return: (mst_edges, total_cost)
+    pass`,
+  solution: `def kruskal(n, edges):
+    parent = list(range(n))
+    rank = [0] * n
+
+    def find(x):
+        if parent[x] != x:
+            parent[x] = find(parent[x])
+        return parent[x]
+
+    def union(x, y):
+        px, py = find(x), find(y)
+        if px == py: return False
+        if rank[px] < rank[py]: px, py = py, px
+        parent[py] = px
+        if rank[px] == rank[py]: rank[px] += 1
+        return True
+
+    edges.sort()
+    mst, cost = [], 0
+    for w, u, v in edges:
+        if union(u, v):
+            mst.append((u, v, w))
+            cost += w
+    return mst, cost`,
+  keyPoints: [
+    "Sort edges by weight, greedily add if no cycle",
+    "Union-Find detects cycles in O(alpha(n))",
+    "Stop early once MST has n-1 edges",
+    "O(E log E) time, dominated by sorting",
+  ]
+},
+
+{
+  title: "Bellman-Ford",
+  category: "graph",
+  description: "Shortest path with negative weights. Detect negative cycles. Edges are (u, v, weight).",
+  boilerplate: `def bellman_ford(n, edges, source):
+    # edges: list of (u, v, weight)
+    # return: list of distances, or None if negative cycle
+    pass`,
+  solution: `def bellman_ford(n, edges, source):
+    dist = [float('inf')] * n
+    dist[source] = 0
+
+    for _ in range(n - 1):
+        for u, v, w in edges:
+            if dist[u] + w < dist[v]:
+                dist[v] = dist[u] + w
+
+    # Check for negative cycles
+    for u, v, w in edges:
+        if dist[u] + w < dist[v]:
+            return None  # negative cycle
+
+    return dist`,
+  keyPoints: [
+    "Relax ALL edges V-1 times",
+    "If any edge can still be relaxed after V-1 passes, there's a negative cycle",
+    "O(V*E) time — slower than Dijkstra but handles negative weights",
+    "Used in: Cheapest Flights Within K Stops (limit iterations to k)",
+  ]
+},
+
+{
+  title: "Number of Islands (BFS/DFS on grid)",
+  category: "graph",
+  description: "Count connected components of '1's in a 2D grid. Classic flood fill.",
+  boilerplate: `from collections import deque
+
+def num_islands(grid):
+    # grid: list of list of '0'/'1'
+    # return: number of islands
+    if not grid: return 0
+    rows, cols = len(grid), len(grid[0])
+    pass`,
+  solution: `from collections import deque
+
+def num_islands(grid):
+    if not grid: return 0
+    rows, cols = len(grid), len(grid[0])
+    count = 0
+
+    def bfs(r, c):
+        queue = deque([(r, c)])
+        grid[r][c] = '0'
+        while queue:
+            r, c = queue.popleft()
+            for dr, dc in [(0,1),(0,-1),(1,0),(-1,0)]:
+                nr, nc = r + dr, c + dc
+                if 0 <= nr < rows and 0 <= nc < cols and grid[nr][nc] == '1':
+                    grid[nr][nc] = '0'
+                    queue.append((nr, nc))
+
+    for r in range(rows):
+        for c in range(cols):
+            if grid[r][c] == '1':
+                bfs(r, c)
+                count += 1
+    return count`,
+  keyPoints: [
+    "Mark visited by mutating grid to '0' (or use a visited set)",
+    "Mark when ADDING to queue, not when popping",
+    "4-directional neighbors: [(0,1),(0,-1),(1,0),(-1,0)]",
+    "Each cell visited once: O(m*n)",
+  ]
+},
+
+// ===================== TREE ALGORITHMS =====================
+
+{
+  title: "Binary Tree Traversals (In/Pre/Post)",
+  category: "tree",
+  description: "Implement in-order, pre-order, and post-order traversals recursively.",
+  boilerplate: `# node.val, node.left, node.right
+
+def inorder(root):
+    pass
+
+def preorder(root):
+    pass
+
+def postorder(root):
+    pass`,
+  solution: `def inorder(root):
+    if not root: return []
+    return inorder(root.left) + [root.val] + inorder(root.right)
+
+def preorder(root):
+    if not root: return []
+    return [root.val] + preorder(root.left) + preorder(root.right)
+
+def postorder(root):
+    if not root: return []
+    return postorder(root.left) + postorder(root.right) + [root.val]`,
+  keyPoints: [
+    "In-order (L, Node, R): gives sorted order for BST",
+    "Pre-order (Node, L, R): useful for serialization",
+    "Post-order (L, R, Node): useful for deletion, expression eval",
+    "All O(n) time, O(h) space for call stack",
+  ]
+},
+
+{
+  title: "Iterative In-Order Traversal",
+  category: "tree",
+  description: "In-order traversal without recursion, using an explicit stack.",
+  boilerplate: `def inorder(root):
+    # return list of values in in-order (no recursion)
+    result = []
+    pass`,
+  solution: `def inorder(root):
+    result = []
+    stack = []
+    curr = root
+    while curr or stack:
+        while curr:
+            stack.append(curr)
+            curr = curr.left
+        curr = stack.pop()
+        result.append(curr.val)
+        curr = curr.right
+    return result`,
+  keyPoints: [
+    "Push all left children, then pop and go right",
+    "curr tracks where we are; stack tracks where to backtrack",
+    "Same pattern used in Kth Smallest in BST, BST Iterator",
+    "O(n) time, O(h) space",
+  ]
+},
+
+{
+  title: "Level-Order Traversal (BFS)",
+  category: "tree",
+  description: "Return nodes grouped by level: [[root], [level1], [level2], ...]",
+  boilerplate: `from collections import deque
+
+def level_order(root):
+    # return: list of lists, each inner list = one level
+    if not root: return []
+    pass`,
+  solution: `from collections import deque
+
+def level_order(root):
+    if not root: return []
+    result = []
+    queue = deque([root])
+    while queue:
+        level = []
+        for _ in range(len(queue)):
+            node = queue.popleft()
+            level.append(node.val)
+            if node.left: queue.append(node.left)
+            if node.right: queue.append(node.right)
+        result.append(level)
+    return result`,
+  keyPoints: [
+    "len(queue) at start of each iteration = nodes in current level",
+    "Process exactly that many nodes before moving to next level",
+    "O(n) time, O(w) space where w = max width",
+    "Variant: use (node, depth) tuples instead of counting",
+  ]
+},
+
+{
+  title: "Validate BST",
+  category: "tree",
+  description: "Check if a binary tree is a valid binary search tree.",
+  boilerplate: `def is_valid_bst(root, lo=float('-inf'), hi=float('inf')):
+    pass`,
+  solution: `def is_valid_bst(root, lo=float('-inf'), hi=float('inf')):
+    if not root:
+        return True
+    if root.val <= lo or root.val >= hi:
+        return False
+    return (is_valid_bst(root.left, lo, root.val) and
+            is_valid_bst(root.right, root.val, hi))`,
+  keyPoints: [
+    "Pass valid range (lo, hi) down — don't just compare parent/child",
+    "Left subtree must be < root, right subtree must be > root",
+    "Use strict inequalities (no duplicates in standard BST)",
+    "Alternative: in-order traversal should be strictly increasing",
+  ]
+},
+
+{
+  title: "Lowest Common Ancestor (BST)",
+  category: "tree",
+  description: "Find the lowest common ancestor of two nodes in a BST.",
+  boilerplate: `def lca(root, p, q):
+    # exploit BST property
+    pass`,
+  solution: `def lca(root, p, q):
+    while root:
+        if p.val < root.val and q.val < root.val:
+            root = root.left
+        elif p.val > root.val and q.val > root.val:
+            root = root.right
+        else:
+            return root`,
+  keyPoints: [
+    "Exploit BST property: both left → go left, both right → go right",
+    "First split point IS the LCA",
+    "O(h) time — O(log n) for balanced BST",
+    "For general binary tree: use recursive post-order instead",
+  ]
+},
+
+{
+  title: "Lowest Common Ancestor (Binary Tree)",
+  category: "tree",
+  description: "Find the lowest common ancestor of two nodes in any binary tree.",
+  boilerplate: `def lca(root, p, q):
+    # works on any binary tree (not just BST)
+    pass`,
+  solution: `def lca(root, p, q):
+    if not root or root == p or root == q:
+        return root
+    left = lca(root.left, p, q)
+    right = lca(root.right, p, q)
+    if left and right:
+        return root
+    return left or right`,
+  keyPoints: [
+    "Base: return node if it's None, p, or q",
+    "If both sides return non-None, current node is the LCA",
+    "If only one side returns non-None, propagate it up",
+    "O(n) time, O(h) space",
+  ]
+},
+
+{
+  title: "Max Depth of Binary Tree",
+  category: "tree",
+  description: "Return the maximum depth (height) of a binary tree.",
+  boilerplate: `def max_depth(root):
+    pass`,
+  solution: `def max_depth(root):
+    if not root:
+        return 0
+    return 1 + max(max_depth(root.left), max_depth(root.right))`,
+  keyPoints: [
+    "Classic post-order: compute children first, combine at parent",
+    "Base case: empty tree has depth 0",
+    "Iterative BFS alternative: count levels",
+    "O(n) time, O(h) space",
+  ]
+},
+
+// ===================== SORTING =====================
+
+{
+  title: "Merge Sort",
+  category: "sorting",
+  description: "Implement merge sort. Divide, sort halves, merge.",
+  boilerplate: `def merge_sort(arr):
+    pass
+
+def merge(a, b):
+    # merge two sorted lists into one sorted list
+    pass`,
+  solution: `def merge_sort(arr):
+    if len(arr) <= 1:
+        return arr
+    mid = len(arr) // 2
+    left = merge_sort(arr[:mid])
+    right = merge_sort(arr[mid:])
+    return merge(left, right)
+
+def merge(a, b):
+    result = []
+    i = j = 0
+    while i < len(a) and j < len(b):
+        if a[i] <= b[j]:
+            result.append(a[i]); i += 1
+        else:
+            result.append(b[j]); j += 1
+    result.extend(a[i:])
+    result.extend(b[j:])
+    return result`,
+  keyPoints: [
+    "<= in comparison makes it stable",
+    "O(n log n) always — no worst case degradation",
+    "O(n) extra space for the merge step",
+    "Good for linked lists (no random access needed) and external sort",
+  ]
+},
+
+{
+  title: "Quick Sort",
+  category: "sorting",
+  description: "Implement quicksort with Lomuto partition (in-place).",
+  boilerplate: `def quicksort(arr, lo=0, hi=None):
+    pass
+
+def partition(arr, lo, hi):
+    # Lomuto: pivot = arr[hi], return final pivot index
+    pass`,
+  solution: `def quicksort(arr, lo=0, hi=None):
+    if hi is None: hi = len(arr) - 1
+    if lo < hi:
+        pivot_idx = partition(arr, lo, hi)
+        quicksort(arr, lo, pivot_idx - 1)
+        quicksort(arr, pivot_idx + 1, hi)
+
+def partition(arr, lo, hi):
+    pivot = arr[hi]
+    i = lo
+    for j in range(lo, hi):
+        if arr[j] < pivot:
+            arr[i], arr[j] = arr[j], arr[i]
+            i += 1
+    arr[i], arr[hi] = arr[hi], arr[i]
+    return i`,
+  keyPoints: [
+    "Lomuto: pivot = last element, i tracks boundary of < pivot",
+    "In-place: O(log n) space for recursion stack",
+    "O(n^2) worst case with bad pivots; O(n log n) average",
+    "Not stable — relative order of equal elements not preserved",
+  ]
+},
+
+{
+  title: "Heap Sort",
+  category: "sorting",
+  description: "Implement heap sort in-place using a max-heap.",
+  boilerplate: `def heap_sort(arr):
+    n = len(arr)
+
+    def sift_down(i, size):
+        # children of i: 2i+1, 2i+2
+        pass
+
+    # 1. Build max-heap bottom-up
+
+    # 2. Extract max repeatedly`,
+  solution: `def heap_sort(arr):
+    n = len(arr)
+
+    def sift_down(i, size):
+        while 2 * i + 1 < size:
+            child = 2 * i + 1
+            if child + 1 < size and arr[child + 1] > arr[child]:
+                child += 1
+            if arr[i] >= arr[child]:
+                break
+            arr[i], arr[child] = arr[child], arr[i]
+            i = child
+
+    # Build max-heap (bottom-up)
+    for i in range(n // 2 - 1, -1, -1):
+        sift_down(i, n)
+
+    # Extract max repeatedly
+    for i in range(n - 1, 0, -1):
+        arr[0], arr[i] = arr[i], arr[0]
+        sift_down(0, i)`,
+  keyPoints: [
+    "Build heap bottom-up: start at last non-leaf (n//2 - 1)",
+    "Swap root (max) to end, shrink heap, sift down new root",
+    "O(n log n) always, O(1) extra space — truly in-place",
+    "Children of i: 2i+1 and 2i+2. Parent of i: (i-1)//2",
+  ]
+},
+
+{
+  title: "Counting Sort",
+  category: "sorting",
+  description: "Sort integers in O(n+k) where k is the range of values.",
+  boilerplate: `def counting_sort(arr):
+    if not arr: return arr
+    pass`,
+  solution: `def counting_sort(arr):
+    if not arr: return arr
+    lo, hi = min(arr), max(arr)
+    count = [0] * (hi - lo + 1)
+    for x in arr:
+        count[x - lo] += 1
+    result = []
+    for i, c in enumerate(count):
+        result.extend([i + lo] * c)
+    return result`,
+  keyPoints: [
+    "Only works for integers with known/bounded range",
+    "O(n + k) time and space where k = max - min",
+    "Stable if you iterate right-to-left and use cumulative counts",
+    "Great as a subroutine in radix sort",
+  ]
+},
+
+// ===================== PATTERNS & TECHNIQUES =====================
+
+{
+  title: "Binary Search",
+  category: "patterns",
+  description: "Standard binary search on a sorted array. Return index of target or -1.",
+  boilerplate: `def binary_search(nums, target):
+    pass`,
+  solution: `def binary_search(nums, target):
+    lo, hi = 0, len(nums) - 1
+    while lo <= hi:
+        mid = (lo + hi) // 2
+        if nums[mid] == target:
+            return mid
+        elif nums[mid] < target:
+            lo = mid + 1
+        else:
+            hi = mid - 1
+    return -1`,
+  keyPoints: [
+    "lo <= hi with inclusive bounds on both sides",
+    "mid = (lo + hi) // 2 — no overflow issue in Python",
+    "Move lo = mid + 1 or hi = mid - 1 (never mid, avoids infinite loop)",
+    "O(log n) time, O(1) space",
+  ]
+},
+
+{
+  title: "Binary Search: Left Bound (bisect_left)",
+  category: "patterns",
+  description: "Find the leftmost insertion point — first index where nums[i] >= target.",
+  boilerplate: `def bisect_left(nums, target):
+    # return: first index where nums[i] >= target
+    pass`,
+  solution: `def bisect_left(nums, target):
+    lo, hi = 0, len(nums)
+    while lo < hi:
+        mid = (lo + hi) // 2
+        if nums[mid] < target:
+            lo = mid + 1
+        else:
+            hi = mid
+    return lo`,
+  keyPoints: [
+    "hi = len(nums) (exclusive), lo < hi (not <=)",
+    "Returns insertion point — first position >= target",
+    "If target exists, returns index of first occurrence",
+    "For bisect_right: change < to <=",
+  ]
+},
+
+{
+  title: "Two Pointers: Two Sum (Sorted)",
+  category: "patterns",
+  description: "Find two numbers in a sorted array that sum to target.",
+  boilerplate: `def two_sum_sorted(nums, target):
+    # nums is sorted
+    # return: [index1, index2]
+    pass`,
+  solution: `def two_sum_sorted(nums, target):
+    lo, hi = 0, len(nums) - 1
+    while lo < hi:
+        s = nums[lo] + nums[hi]
+        if s == target:
+            return [lo, hi]
+        elif s < target:
+            lo += 1
+        else:
+            hi -= 1
+    return []`,
+  keyPoints: [
+    "Move the 'worse' pointer: too small → move left, too big → move right",
+    "Works because array is sorted — skip impossible pairs",
+    "O(n) time, O(1) space",
+    "For unsorted: use a hash map instead",
+  ]
+},
+
+{
+  title: "Sliding Window: Longest Substring Without Repeating",
+  category: "patterns",
+  description: "Find the length of the longest substring without repeating characters.",
+  boilerplate: `def length_of_longest_substring(s):
+    pass`,
+  solution: `def length_of_longest_substring(s):
+    seen = {}  # char -> last index
+    left = 0
+    max_len = 0
+    for right, ch in enumerate(s):
+        if ch in seen and seen[ch] >= left:
+            left = seen[ch] + 1
+        seen[ch] = right
+        max_len = max(max_len, right - left + 1)
+    return max_len`,
+  keyPoints: [
+    "Expand right always, shrink left only when duplicate found",
+    "seen[ch] >= left check: ignore stale entries from before window",
+    "Window is [left, right] inclusive",
+    "O(n) time, O(min(n, alphabet)) space",
+  ]
+},
+
+{
+  title: "Sliding Window: Min Window Substring",
+  category: "patterns",
+  description: "Find the minimum window in s that contains all characters of t.",
+  boilerplate: `from collections import Counter
+
+def min_window(s, t):
+    # return: smallest substring of s containing all chars of t
+    pass`,
+  solution: `from collections import Counter
+
+def min_window(s, t):
+    need = Counter(t)
+    missing = len(t)
+    left = 0
+    best = (0, float('inf'))
+
+    for right, ch in enumerate(s):
+        if need[ch] > 0:
+            missing -= 1
+        need[ch] -= 1
+
+        while missing == 0:
+            if right - left < best[1] - best[0]:
+                best = (left, right)
+            need[s[left]] += 1
+            if need[s[left]] > 0:
+                missing += 1
+            left += 1
+
+    return "" if best[1] == float('inf') else s[best[0]:best[1]+1]`,
+  keyPoints: [
+    "'missing' counts how many chars of t we still need",
+    "Expand right until valid, then shrink left to minimize",
+    "need[ch] can go negative — means we have extra of that char",
+    "need[ch] > 0 after incrementing means we lost a required char",
+  ]
+},
+
+{
+  title: "Prefix Sum + HashMap",
+  category: "patterns",
+  description: "Count subarrays that sum to k.",
+  boilerplate: `def subarray_sum(nums, k):
+    # return: number of contiguous subarrays that sum to k
+    pass`,
+  solution: `def subarray_sum(nums, k):
+    prefix_count = {0: 1}
+    curr_sum = 0
+    count = 0
+    for num in nums:
+        curr_sum += num
+        count += prefix_count.get(curr_sum - k, 0)
+        prefix_count[curr_sum] = prefix_count.get(curr_sum, 0) + 1
+    return count`,
+  keyPoints: [
+    "If prefix[j] - prefix[i] == k, subarray (i,j] sums to k",
+    "Initialize {0: 1} for subarrays starting at index 0",
+    "Look up (curr_sum - k) in the map",
+    "O(n) time, O(n) space",
+  ]
+},
+
+{
+  title: "Monotonic Stack: Next Greater Element",
+  category: "patterns",
+  description: "For each element, find the next greater element to its right. Return -1 if none.",
+  boilerplate: `def next_greater(nums):
+    n = len(nums)
+    result = [-1] * n
+    stack = []  # indices
+    pass`,
+  solution: `def next_greater(nums):
+    n = len(nums)
+    result = [-1] * n
+    stack = []  # indices of elements waiting for their next greater
+    for i in range(n):
+        while stack and nums[i] > nums[stack[-1]]:
+            result[stack.pop()] = nums[i]
+        stack.append(i)
+    return result`,
+  keyPoints: [
+    "Stack holds indices of elements without an answer yet",
+    "Pop when current element is greater — it's their answer",
+    "Stack maintains decreasing order of values",
+    "O(n) — each element pushed and popped at most once",
+  ]
+},
+
+{
+  title: "Kadane's Algorithm: Maximum Subarray",
+  category: "patterns",
+  description: "Find the contiguous subarray with the largest sum.",
+  boilerplate: `def max_subarray(nums):
+    # return: maximum sum of any contiguous subarray
+    pass`,
+  solution: `def max_subarray(nums):
+    curr = best = nums[0]
+    for num in nums[1:]:
+        curr = max(num, curr + num)
+        best = max(best, curr)
+    return best`,
+  keyPoints: [
+    "curr = max(num, curr + num): start fresh or extend",
+    "If running sum goes negative, starting over is better",
+    "Initialize with nums[0], not 0 (handles all-negative arrays)",
+    "O(n) time, O(1) space",
+  ]
+},
+
+{
+  title: "Floyd's Cycle Detection",
+  category: "patterns",
+  description: "Detect if a linked list has a cycle, and find where the cycle starts.",
+  boilerplate: `def has_cycle(head):
+    # return True if cycle exists
+    pass
+
+def find_cycle_start(head):
+    # return the node where the cycle begins, or None
+    pass`,
+  solution: `def has_cycle(head):
+    slow = fast = head
+    while fast and fast.next:
+        slow = slow.next
+        fast = fast.next.next
+        if slow == fast:
+            return True
+    return False
+
+def find_cycle_start(head):
+    slow = fast = head
+    while fast and fast.next:
+        slow = slow.next
+        fast = fast.next.next
+        if slow == fast:
+            slow = head
+            while slow != fast:
+                slow = slow.next
+                fast = fast.next
+            return slow
+    return None`,
+  keyPoints: [
+    "Slow moves 1 step, fast moves 2 steps",
+    "If they meet, there's a cycle",
+    "To find start: reset one pointer to head, both move 1 step until they meet",
+    "Also used in: Happy Number, Find Duplicate Number",
+  ]
+},
+
+{
+  title: "Backtracking: Subsets",
+  category: "patterns",
+  description: "Generate all subsets of a list of distinct integers.",
+  boilerplate: `def subsets(nums):
+    result = []
+    def backtrack(start, path):
+        pass
+    backtrack(0, [])
+    return result`,
+  solution: `def subsets(nums):
+    result = []
+    def backtrack(start, path):
+        result.append(path[:])
+        for i in range(start, len(nums)):
+            path.append(nums[i])
+            backtrack(i + 1, path)
+            path.pop()
+    backtrack(0, [])
+    return result`,
+  keyPoints: [
+    "Include/skip pattern: at each position, choose to include or not",
+    "start parameter prevents revisiting earlier elements",
+    "path[:] makes a copy — don't append the mutable path directly",
+    "O(2^n) subsets, O(n) per subset to copy",
+  ]
+},
+
+{
+  title: "Backtracking: Permutations",
+  category: "patterns",
+  description: "Generate all permutations of a list of distinct integers.",
+  boilerplate: `def permutations(nums):
+    result = []
+    def backtrack(path, remaining):
+        pass
+    backtrack([], nums)
+    return result`,
+  solution: `def permutations(nums):
+    result = []
+    def backtrack(path, remaining):
+        if not remaining:
+            result.append(path[:])
+            return
+        for i in range(len(remaining)):
+            path.append(remaining[i])
+            backtrack(path, remaining[:i] + remaining[i+1:])
+            path.pop()
+    backtrack([], nums)
+    return result`,
+  keyPoints: [
+    "Unlike subsets, we can use any remaining element (not just forward)",
+    "remaining[:i] + remaining[i+1:] skips the chosen element",
+    "Alternative: use a visited set or swap-based approach",
+    "O(n!) permutations",
+  ]
+},
+
+{
+  title: "Backtracking: Combination Sum",
+  category: "patterns",
+  description: "Find all unique combinations that sum to target. Each number can be reused.",
+  boilerplate: `def combination_sum(candidates, target):
+    result = []
+    def backtrack(start, path, remaining):
+        pass
+    candidates.sort()
+    backtrack(0, [], target)
+    return result`,
+  solution: `def combination_sum(candidates, target):
+    result = []
+    def backtrack(start, path, remaining):
+        if remaining == 0:
+            result.append(path[:])
+            return
+        for i in range(start, len(candidates)):
+            if candidates[i] > remaining:
+                break
+            path.append(candidates[i])
+            backtrack(i, path, remaining - candidates[i])  # i, not i+1 (reuse)
+            path.pop()
+    candidates.sort()
+    backtrack(0, [], target)
+    return result`,
+  keyPoints: [
+    "Sort first so we can break early when candidate > remaining",
+    "backtrack(i, ...) allows reuse; backtrack(i+1, ...) would not",
+    "For unique candidates with no reuse: use i+1 and skip duplicates",
+    "Remaining decreases — acts as natural termination",
+  ]
+},
+
+{
+  title: "Sweep Line: Meeting Rooms II",
+  category: "patterns",
+  description: "Find the minimum number of conference rooms needed given interval [start, end].",
+  boilerplate: `def min_meeting_rooms(intervals):
+    # intervals: list of (start, end)
+    # return: minimum rooms needed
+    pass`,
+  solution: `def min_meeting_rooms(intervals):
+    events = []
+    for start, end in intervals:
+        events.append((start, 1))   # meeting starts
+        events.append((end, -1))    # meeting ends
+    events.sort()
+    rooms = max_rooms = 0
+    for _, delta in events:
+        rooms += delta
+        max_rooms = max(max_rooms, rooms)
+    return max_rooms`,
+  keyPoints: [
+    "Convert intervals into +1 (start) and -1 (end) events",
+    "Sort by time; ties: end before start (so -1 before +1)",
+    "Track running count of concurrent meetings",
+    "O(n log n) for sorting",
+  ]
+},
+
+// ===================== DYNAMIC PROGRAMMING =====================
+
+{
+  title: "DP: Climbing Stairs",
+  category: "dp",
+  description: "How many distinct ways to climb n stairs, taking 1 or 2 steps at a time?",
+  boilerplate: `def climb_stairs(n):
+    # dp[i] = dp[i-1] + dp[i-2]
+    pass`,
+  solution: `def climb_stairs(n):
+    if n <= 2: return n
+    a, b = 1, 2
+    for _ in range(3, n + 1):
+        a, b = b, a + b
+    return b`,
+  keyPoints: [
+    "dp[i] = dp[i-1] + dp[i-2] — same as Fibonacci",
+    "Space-optimized: only need last two values",
+    "Base cases: dp[1]=1, dp[2]=2",
+    "Classic intro to 1D DP",
+  ]
+},
+
+{
+  title: "DP: House Robber",
+  category: "dp",
+  description: "Max money robbing non-adjacent houses. nums[i] = money at house i.",
+  boilerplate: `def rob(nums):
+    # dp[i] = max(dp[i-1], dp[i-2] + nums[i])
+    pass`,
+  solution: `def rob(nums):
+    if not nums: return 0
+    if len(nums) == 1: return nums[0]
+    prev2, prev1 = 0, 0
+    for num in nums:
+        prev2, prev1 = prev1, max(prev1, prev2 + num)
+    return prev1`,
+  keyPoints: [
+    "dp[i] = max(dp[i-1], dp[i-2] + nums[i]): skip or rob",
+    "Space-optimized with two variables",
+    "prev1 = best through previous house, prev2 = best through house before that",
+    "House Robber II (circular): run twice excluding first or last house",
+  ]
+},
+
+{
+  title: "DP: Coin Change",
+  category: "dp",
+  description: "Fewest coins to make amount. Return -1 if impossible.",
+  boilerplate: `def coin_change(coins, amount):
+    # dp[a] = min coins for amount a
+    pass`,
+  solution: `def coin_change(coins, amount):
+    dp = [float('inf')] * (amount + 1)
+    dp[0] = 0
+    for a in range(1, amount + 1):
+        for coin in coins:
+            if coin <= a:
+                dp[a] = min(dp[a], dp[a - coin] + 1)
+    return dp[amount] if dp[amount] != float('inf') else -1`,
+  keyPoints: [
+    "dp[a] = min coins needed for amount a",
+    "dp[0] = 0 (base case: 0 coins for amount 0)",
+    "For each amount, try every coin denomination",
+    "O(amount * len(coins)) time",
+  ]
+},
+
+{
+  title: "DP: Longest Common Subsequence",
+  category: "dp",
+  description: "Find the length of the longest common subsequence of two strings.",
+  boilerplate: `def lcs(text1, text2):
+    m, n = len(text1), len(text2)
+    dp = [[0] * (n + 1) for _ in range(m + 1)]
+    pass`,
+  solution: `def lcs(text1, text2):
+    m, n = len(text1), len(text2)
+    dp = [[0] * (n + 1) for _ in range(m + 1)]
+    for i in range(1, m + 1):
+        for j in range(1, n + 1):
+            if text1[i-1] == text2[j-1]:
+                dp[i][j] = dp[i-1][j-1] + 1
+            else:
+                dp[i][j] = max(dp[i-1][j], dp[i][j-1])
+    return dp[m][n]`,
+  keyPoints: [
+    "Match: dp[i][j] = dp[i-1][j-1] + 1",
+    "No match: dp[i][j] = max(skip from text1, skip from text2)",
+    "dp is (m+1) x (n+1), 0-indexed row/col = empty string",
+    "O(m*n) time and space; can optimize to O(min(m,n)) space",
+  ]
+},
+
+{
+  title: "DP: Edit Distance",
+  category: "dp",
+  description: "Minimum operations (insert, delete, replace) to convert word1 to word2.",
+  boilerplate: `def edit_distance(word1, word2):
+    m, n = len(word1), len(word2)
+    dp = [[0] * (n + 1) for _ in range(m + 1)]
+    # base cases: dp[i][0] = i, dp[0][j] = j
+    pass`,
+  solution: `def edit_distance(word1, word2):
+    m, n = len(word1), len(word2)
+    dp = [[0] * (n + 1) for _ in range(m + 1)]
+    for i in range(m + 1): dp[i][0] = i
+    for j in range(n + 1): dp[0][j] = j
+
+    for i in range(1, m + 1):
+        for j in range(1, n + 1):
+            if word1[i-1] == word2[j-1]:
+                dp[i][j] = dp[i-1][j-1]
+            else:
+                dp[i][j] = 1 + min(
+                    dp[i-1][j],    # delete
+                    dp[i][j-1],    # insert
+                    dp[i-1][j-1],  # replace
+                )
+    return dp[m][n]`,
+  keyPoints: [
+    "Base cases: converting to/from empty string = length of other string",
+    "Match: no cost, take diagonal",
+    "No match: 1 + min(delete, insert, replace)",
+    "O(m*n) time and space",
+  ]
+},
+
+{
+  title: "DP: 0/1 Knapsack",
+  category: "dp",
+  description: "Max value fitting items into capacity W. Each item used at most once.",
+  boilerplate: `def knapsack(weights, values, W):
+    # 1D DP, iterate capacity right-to-left
+    n = len(weights)
+    dp = [0] * (W + 1)
+    pass`,
+  solution: `def knapsack(weights, values, W):
+    n = len(weights)
+    dp = [0] * (W + 1)
+    for i in range(n):
+        for w in range(W, weights[i] - 1, -1):
+            dp[w] = max(dp[w], dp[w - weights[i]] + values[i])
+    return dp[W]`,
+  keyPoints: [
+    "1D space optimization: iterate capacity RIGHT to LEFT",
+    "Right-to-left ensures each item used at most once",
+    "For unbounded knapsack: iterate LEFT to RIGHT instead",
+    "O(n * W) time, O(W) space",
+  ]
+},
+
+{
+  title: "DP: Longest Increasing Subsequence",
+  category: "dp",
+  description: "Find the length of the longest strictly increasing subsequence.",
+  boilerplate: `import bisect
+
+def lis(nums):
+    tails = []  # tails[i] = smallest tail of IS of length i+1
+    pass`,
+  solution: `import bisect
+
+def lis(nums):
+    tails = []  # tails[i] = smallest tail of IS of length i+1
+    for num in nums:
+        pos = bisect.bisect_left(tails, num)
+        if pos == len(tails):
+            tails.append(num)
+        else:
+            tails[pos] = num
+    return len(tails)`,
+  keyPoints: [
+    "tails array: tails[i] = smallest possible tail for IS of length i+1",
+    "Binary search for where num fits in tails",
+    "If num > all tails: extend. Otherwise: replace to keep tails small.",
+    "O(n log n) time — the O(n^2) DP approach uses dp[i] = max(dp[j]+1) for j<i where nums[j]<nums[i]",
+  ]
+},
+
+{
+  title: "DP: Word Break",
+  category: "dp",
+  description: "Can the string s be segmented into space-separated dictionary words?",
+  boilerplate: `def word_break(s, word_dict):
+    # dp[i] = can s[:i] be segmented?
+    words = set(word_dict)
+    n = len(s)
+    dp = [False] * (n + 1)
+    dp[0] = True
+    pass`,
+  solution: `def word_break(s, word_dict):
+    words = set(word_dict)
+    n = len(s)
+    dp = [False] * (n + 1)
+    dp[0] = True
+    for i in range(1, n + 1):
+        for j in range(i):
+            if dp[j] and s[j:i] in words:
+                dp[i] = True
+                break
+    return dp[n]`,
+  keyPoints: [
+    "dp[i] = can s[:i] be segmented?",
+    "dp[0] = True (empty string)",
+    "For each position i, try all split points j where dp[j] is True",
+    "break early once dp[i] is True",
+  ]
+},
+
+{
+  title: "DP: Decode Ways",
+  category: "dp",
+  description: "'A'=1 .. 'Z'=26. Count ways to decode a digit string.",
+  boilerplate: `def num_decodings(s):
+    if not s or s[0] == '0': return 0
+    # space-optimized: prev2, prev1
+    pass`,
+  solution: `def num_decodings(s):
+    if not s or s[0] == '0': return 0
+    prev2, prev1 = 1, 1
+    for i in range(1, len(s)):
+        curr = 0
+        if s[i] != '0':
+            curr += prev1
+        if 10 <= int(s[i-1:i+1]) <= 26:
+            curr += prev2
+        prev2, prev1 = prev1, curr
+    return prev1`,
+  keyPoints: [
+    "Single digit: valid if not '0'",
+    "Two digits: valid if 10-26",
+    "dp[i] = (single digit ways) + (two digit ways)",
+    "Space-optimized: only need prev1 and prev2",
+  ]
+},
+
+// ===================== DATA STRUCTURES =====================
+
+{
+  title: "Min Heap (heapq basics)",
+  category: "data-structures",
+  description: "Implement common heap operations: push, pop, top-k, negate for max-heap.",
+  boilerplate: `import heapq
+
+# Min heap: push, pop, peek
+
+# Max heap (negate)
+
+# Heapify a list
+
+# Top-k smallest / largest`,
+  solution: `import heapq
+
+# Min heap
+heap = []
+heapq.heappush(heap, 5)
+heapq.heappush(heap, 2)
+heapq.heappush(heap, 8)
+smallest = heapq.heappop(heap)  # 2
+peek = heap[0]                   # 5 (don't pop)
+
+# Max heap (negate values)
+max_heap = []
+heapq.heappush(max_heap, -5)
+heapq.heappush(max_heap, -2)
+largest = -heapq.heappop(max_heap)  # 5
+
+# Heapify a list in O(n)
+arr = [5, 2, 8, 1, 9]
+heapq.heapify(arr)
+
+# Top-k smallest
+top3 = heapq.nsmallest(3, arr)
+
+# Top-k largest
+bot3 = heapq.nlargest(3, arr)`,
+  keyPoints: [
+    "heapq is min-heap only — negate for max-heap",
+    "heap[0] is always the smallest (peek without pop)",
+    "heapify is O(n), push/pop are O(log n)",
+    "For (priority, item) tuples: compared by first element, then second",
+  ]
+},
+
+{
+  title: "LRU Cache",
+  category: "data-structures",
+  description: "Implement LRU Cache with O(1) get and put using hashmap + doubly linked list.",
+  boilerplate: `class Node:
+    __slots__ = ('key', 'val', 'prev', 'next')
+    def __init__(self, key=0, val=0):
+        self.key, self.val = key, val
+        self.prev = self.next = None
+
+class LRUCache:
+    def __init__(self, capacity):
+        self.cap = capacity
+        self.map = {}
+        # sentinel head (MRU end) and tail (LRU end)
+        self.head, self.tail = Node(), Node()
+        self.head.next = self.tail
+        self.tail.prev = self.head
+
+    def _remove(self, node):
+        pass
+
+    def _add(self, node):
+        # add right after head
+        pass
+
+    def get(self, key):
+        pass
+
+    def put(self, key, val):
+        pass`,
+  solution: `class Node:
+    __slots__ = ('key', 'val', 'prev', 'next')
+    def __init__(self, key=0, val=0):
+        self.key, self.val = key, val
+        self.prev = self.next = None
+
+class LRUCache:
+    def __init__(self, capacity):
+        self.cap = capacity
+        self.map = {}
+        self.head, self.tail = Node(), Node()
+        self.head.next = self.tail
+        self.tail.prev = self.head
+
+    def _remove(self, node):
+        node.prev.next = node.next
+        node.next.prev = node.prev
+
+    def _add(self, node):
+        node.next = self.head.next
+        node.prev = self.head
+        self.head.next.prev = node
+        self.head.next = node
+
+    def get(self, key):
+        if key not in self.map: return -1
+        node = self.map[key]
+        self._remove(node)
+        self._add(node)
+        return node.val
+
+    def put(self, key, val):
+        if key in self.map:
+            self._remove(self.map[key])
+        node = Node(key, val)
+        self.map[key] = node
+        self._add(node)
+        if len(self.map) > self.cap:
+            lru = self.tail.prev
+            self._remove(lru)
+            del self.map[lru.key]`,
+  keyPoints: [
+    "HashMap for O(1) lookup, DLL for O(1) reorder",
+    "Sentinel head/tail eliminate null checks",
+    "_add always adds after head (MRU end)",
+    "Evict tail.prev (LRU end)",
+  ]
+},
+
+{
+  title: "Trie (Prefix Tree)",
+  category: "data-structures",
+  description: "Implement a trie with insert, search, and startsWith.",
+  boilerplate: `class TrieNode:
+    def __init__(self):
+        self.children = {}
+        self.is_end = False
+
+class Trie:
+    def __init__(self):
+        self.root = TrieNode()
+
+    def insert(self, word):
+        pass
+
+    def search(self, word):
+        pass
+
+    def starts_with(self, prefix):
+        pass
+
+    def _find(self, prefix):
+        # shared helper: walk trie for prefix, return node or None
+        pass`,
+  solution: `class TrieNode:
+    def __init__(self):
+        self.children = {}
+        self.is_end = False
+
+class Trie:
+    def __init__(self):
+        self.root = TrieNode()
+
+    def insert(self, word):
+        node = self.root
+        for ch in word:
+            if ch not in node.children:
+                node.children[ch] = TrieNode()
+            node = node.children[ch]
+        node.is_end = True
+
+    def search(self, word):
+        node = self._find(word)
+        return node is not None and node.is_end
+
+    def starts_with(self, prefix):
+        return self._find(prefix) is not None
+
+    def _find(self, prefix):
+        node = self.root
+        for ch in prefix:
+            if ch not in node.children:
+                return None
+            node = node.children[ch]
+        return node`,
+  keyPoints: [
+    "Each node has a dict of children and an is_end flag",
+    "insert/search/startsWith all O(L) where L = word length",
+    "_find is shared helper — search just also checks is_end",
+    "Used in: autocomplete, word search II, spell checking",
+  ]
+},
+
+{
+  title: "Monotonic Deque: Sliding Window Maximum",
+  category: "data-structures",
+  description: "Find the max in every window of size k.",
+  boilerplate: `from collections import deque
+
+def max_sliding_window(nums, k):
+    dq = deque()  # stores indices, maintains decreasing values
+    result = []
+    for i, num in enumerate(nums):
+        # 1. Remove indices outside window
+        # 2. Remove smaller elements from back
+        # 3. Append current index
+        # 4. Record answer once window is full
+        pass
+    return result`,
+  solution: `from collections import deque
+
+def max_sliding_window(nums, k):
+    dq = deque()  # indices, decreasing values
+    result = []
+    for i, num in enumerate(nums):
+        # Remove elements outside window
+        while dq and dq[0] <= i - k:
+            dq.popleft()
+        # Remove smaller elements (they'll never be the max)
+        while dq and nums[dq[-1]] < num:
+            dq.pop()
+        dq.append(i)
+        if i >= k - 1:
+            result.append(nums[dq[0]])
+    return result`,
+  keyPoints: [
+    "Deque stores indices in decreasing order of values",
+    "Front of deque = index of current window max",
+    "Remove from back if new element is larger (they're useless now)",
+    "Remove from front if index is outside the window",
+  ]
+},
+
+// ===================== CONCURRENCY =====================
+
+{
+  title: "Spawn Threads and Join",
+  category: "concurrency",
+  description: "Create multiple threads, run them, and wait for all to finish. Pass arguments to threads.",
+  boilerplate: `import threading
+
+def worker(name, count):
+    for i in range(count):
+        print(f"{name}: {i}")
+
+# Create 4 threads, start them, join them`,
+  solution: `import threading
+
+def worker(name, count):
+    for i in range(count):
+        print(f"{name}: {i}")
+
+threads = []
+for i in range(4):
+    t = threading.Thread(target=worker, args=(f"thread-{i}", 5))
+    threads.append(t)
+    t.start()
+
+for t in threads:
+    t.join()
+
+print("All threads done")`,
+  keyPoints: [
+    "Thread(target=fn, args=(...)): target is the callable, args is a tuple",
+    ".start() begins execution, .join() blocks until thread finishes",
+    "Always join all threads to avoid orphaned work",
+    "daemon=True makes thread die when main thread exits",
+  ]
+},
+
+{
+  title: "Threading: Lock",
+  category: "concurrency",
+  description: "Use a Lock to protect a shared counter from race conditions.",
+  boilerplate: `import threading
+
+counter = 0
+
+def increment(n):
+    global counter
+    # increment counter n times, safely
+    pass
+
+# Run 4 threads each incrementing 100_000 times`,
+  solution: `import threading
+
+counter = 0
+lock = threading.Lock()
+
+def increment(n):
+    global counter
+    for _ in range(n):
+        with lock:
+            counter += 1
+
+threads = [threading.Thread(target=increment, args=(100_000,)) for _ in range(4)]
+for t in threads: t.start()
+for t in threads: t.join()
+print(counter)  # 400000 (correct with lock)`,
+  keyPoints: [
+    "'with lock' acquires on enter, releases on exit (even on exception)",
+    "Without lock: counter += 1 is NOT atomic (read-modify-write race)",
+    "lock.acquire() / lock.release() for manual control",
+    "RLock (reentrant) allows same thread to acquire multiple times",
+  ]
+},
+
+{
+  title: "Threading: Event",
+  category: "concurrency",
+  description: "Use an Event to signal between threads. One thread waits, another signals.",
+  boilerplate: `import threading
+import time
+
+# Create an Event
+# waiter() blocks until event is set
+# setter() sets the event after a delay
+# Clear and check is_set`,
+  solution: `import threading
+import time
+
+event = threading.Event()
+
+def waiter():
+    print("Waiting for event...")
+    event.wait()  # blocks until set
+    print("Event received!")
+
+def setter():
+    time.sleep(1)
+    print("Setting event")
+    event.set()
+
+t1 = threading.Thread(target=waiter)
+t2 = threading.Thread(target=setter)
+t1.start(); t2.start()
+t1.join(); t2.join()
+
+# Reset for reuse
+event.clear()
+print(f"Is set: {event.is_set()}")  # False`,
+  keyPoints: [
+    "event.wait() blocks until event.set() is called",
+    "event.wait(timeout=5) returns False on timeout",
+    "event.clear() resets so it can be waited on again",
+    "One-shot signal: good for 'ready' or 'shutdown' notifications",
+  ]
+},
+
+{
+  title: "Threading: Semaphore",
+  category: "concurrency",
+  description: "Use a Semaphore to limit concurrent access to a resource (e.g., connection pool).",
+  boilerplate: `import threading
+import time
+
+# Create a Semaphore that allows 3 concurrent workers
+# 10 workers should acquire/release the semaphore`,
+  solution: `import threading
+import time
+
+sem = threading.Semaphore(3)  # allow 3 concurrent
+
+def worker(wid):
+    with sem:
+        print(f"Worker {wid} acquired")
+        time.sleep(1)  # simulate work
+        print(f"Worker {wid} released")
+
+threads = [threading.Thread(target=worker, args=(i,)) for i in range(10)]
+for t in threads: t.start()
+for t in threads: t.join()`,
+  keyPoints: [
+    "Semaphore(n): up to n threads can acquire at once",
+    "'with sem' acquires (decrements), releases (increments) automatically",
+    "sem.acquire() blocks when count is 0",
+    "BoundedSemaphore prevents releasing more than initial count",
+  ]
+},
+
+{
+  title: "Threading: Barrier",
+  category: "concurrency",
+  description: "Use a Barrier to synchronize threads at a rendezvous point.",
+  boilerplate: `import threading
+
+# Create a Barrier for 3 threads
+# Each worker prints before/after barrier
+# All must arrive before any proceed`,
+  solution: `import threading
+
+barrier = threading.Barrier(3)  # wait for 3 threads
+
+def worker(wid):
+    print(f"Worker {wid}: before barrier")
+    barrier.wait()  # blocks until all 3 arrive
+    print(f"Worker {wid}: after barrier")
+
+threads = [threading.Thread(target=worker, args=(i,)) for i in range(3)]
+for t in threads: t.start()
+for t in threads: t.join()
+
+# Barrier can be reused automatically
+# barrier.abort() breaks the barrier (raises BrokenBarrierError)`,
+  keyPoints: [
+    "Barrier(n): all n threads must call .wait() before any proceed",
+    "Automatically resets after all threads pass through",
+    ".abort() unblocks all waiters with BrokenBarrierError",
+    "Barrier(n, action=fn): fn runs once when all arrive, before any proceed",
+  ]
+},
+
+{
+  title: "asyncio: Basic Async Function",
+  category: "concurrency",
+  description: "Write and run async functions. Use await, gather, and create_task.",
+  boilerplate: `import asyncio
+
+# 1. Write an async def fetch(url) that simulates I/O
+# 2. In main(): await it sequentially
+# 3. Run two concurrently with gather
+# 4. Schedule one with create_task
+# 5. asyncio.run(main())`,
+  solution: `import asyncio
+
+async def fetch(url):
+    print(f"Start {url}")
+    await asyncio.sleep(1)  # simulate I/O
+    print(f"Done {url}")
+    return f"result:{url}"
+
+async def main():
+    # Sequential
+    r1 = await fetch("url/1")
+
+    # Concurrent with gather
+    r2, r3 = await asyncio.gather(fetch("url/2"), fetch("url/3"))
+
+    # Concurrent with tasks (schedule eagerly)
+    task = asyncio.create_task(fetch("url/4"))
+    # ... do other work ...
+    r4 = await task
+
+    print(r1, r2, r3, r4)
+
+asyncio.run(main())`,
+  keyPoints: [
+    "async def makes a coroutine; must be awaited or wrapped in create_task",
+    "await suspends current coroutine, lets event loop run others",
+    "gather() runs coroutines concurrently and returns results in order",
+    "asyncio.run() creates event loop and runs the entry point",
+  ]
+},
+
+{
+  title: "asyncio: Queue",
+  category: "concurrency",
+  description: "Async producer-consumer using asyncio.Queue.",
+  boilerplate: `import asyncio
+
+async def producer(q, items):
+    # put each item, then put None as sentinel
+    pass
+
+async def consumer(q):
+    # get items until sentinel, return results list
+    pass
+
+async def main():
+    q = asyncio.Queue(maxsize=5)
+    pass
+
+asyncio.run(main())`,
+  solution: `import asyncio
+
+async def producer(q, items):
+    for item in items:
+        await q.put(item)
+    await q.put(None)  # sentinel
+
+async def consumer(q):
+    results = []
+    while True:
+        item = await q.get()
+        if item is None:
+            break
+        results.append(item)
+        q.task_done()
+    return results
+
+async def main():
+    q = asyncio.Queue(maxsize=5)
+    items = list(range(20))
+    prod = asyncio.create_task(producer(q, items))
+    cons = asyncio.create_task(consumer(q))
+    await prod
+    result = await cons
+    print(result)
+
+asyncio.run(main())`,
+  keyPoints: [
+    "asyncio.Queue — NOT queue.Queue (which blocks the event loop)",
+    "await q.put() / await q.get() — cooperative, not blocking",
+    "maxsize for backpressure, same as threading Queue",
+    "q.task_done() + await q.join() for completion tracking",
+  ]
+},
+
+{
+  title: "asyncio: Lock and Event",
+  category: "concurrency",
+  description: "Async Lock and Event — same concepts as threading but for coroutines.",
+  boilerplate: `import asyncio
+
+# 1. Create an asyncio.Lock, use 'async with lock' to protect shared state
+# 2. Create an asyncio.Event, .set() / await .wait() / .clear()`,
+  solution: `import asyncio
+
+# Async Lock
+lock = asyncio.Lock()
+shared = 0
+
+async def safe_increment():
+    global shared
+    async with lock:
+        tmp = shared
+        await asyncio.sleep(0)  # yield control
+        shared = tmp + 1
+
+# Async Event
+event = asyncio.Event()
+
+async def waiter():
+    print("Waiting...")
+    await event.wait()
+    print("Event fired!")
+
+async def setter():
+    await asyncio.sleep(1)
+    event.set()
+
+async def main():
+    # Lock demo
+    await asyncio.gather(*[safe_increment() for _ in range(100)])
+    print(f"shared = {shared}")  # 100
+
+    # Event demo
+    await asyncio.gather(waiter(), setter())
+
+asyncio.run(main())`,
+  keyPoints: [
+    "asyncio.Lock — 'async with lock', NOT 'with lock'",
+    "asyncio.Event — same API: .set(), .wait(), .clear(), .is_set()",
+    "These are NOT thread-safe — only for coroutines on same event loop",
+    "No asyncio.Barrier in stdlib (use a Semaphore or manual counter)",
+  ]
+},
+
+{
+  title: "Threading: Producer-Consumer",
+  category: "concurrency",
+  description: "Thread-safe producer-consumer with a bounded queue and sentinel shutdown.",
+  boilerplate: `import threading
+import queue
+
+SENTINEL = object()
+
+def producer(q, items):
+    pass
+
+def consumer(q):
+    pass
+
+# Create Queue(maxsize=10), spawn producer + consumer threads`,
+  solution: `import threading
+import queue
+
+SENTINEL = object()
+
+def producer(q, items):
+    for item in items:
+        q.put(item)
+    q.put(SENTINEL)
+
+def consumer(q):
+    results = []
+    while True:
+        item = q.get()
+        if item is SENTINEL:
+            break
+        results.append(item)
+    return results
+
+q = queue.Queue(maxsize=10)
+items = list(range(20))
+p = threading.Thread(target=producer, args=(q, items))
+c = threading.Thread(target=consumer, args=(q,))
+p.start(); c.start()
+p.join(); c.join()`,
+  keyPoints: [
+    "queue.Queue is thread-safe (internal lock + condition)",
+    "maxsize gives backpressure — put() blocks when full",
+    "Sentinel object signals shutdown — cleaner than a flag",
+    "GIL makes this safe for Python, but queue handles it generically",
+  ]
+},
+
+{
+  title: "Threading: Lock + Condition Variable",
+  category: "concurrency",
+  description: "Use a Condition variable to coordinate threads waiting for a state change.",
+  boilerplate: `import threading
+
+class BoundedBuffer:
+    def __init__(self, capacity):
+        self.buf = []
+        self.capacity = capacity
+        self.cond = threading.Condition()
+
+    def put(self, item):
+        # wait while full, then append and notify
+        pass
+
+    def get(self):
+        # wait while empty, then pop and notify
+        pass`,
+  solution: `import threading
+
+class BoundedBuffer:
+    def __init__(self, capacity):
+        self.buf = []
+        self.capacity = capacity
+        self.cond = threading.Condition()
+
+    def put(self, item):
+        with self.cond:
+            while len(self.buf) >= self.capacity:
+                self.cond.wait()
+            self.buf.append(item)
+            self.cond.notify()
+
+    def get(self):
+        with self.cond:
+            while not self.buf:
+                self.cond.wait()
+            item = self.buf.pop(0)
+            self.cond.notify()
+            return item`,
+  keyPoints: [
+    "Condition = Lock + wait/notify for complex coordination",
+    "'with self.cond' acquires the lock",
+    "wait() releases the lock and blocks; reacquires on wake",
+    "Always use 'while' (not 'if') before wait — spurious wakeups",
+  ]
+},
+
+{
+  title: "asyncio: Gather with Semaphore",
+  category: "concurrency",
+  description: "Run async tasks concurrently with a concurrency limit.",
+  boilerplate: `import asyncio
+
+async def fetch(url, sem):
+    # acquire semaphore, simulate I/O, return result
+    pass
+
+async def main():
+    sem = asyncio.Semaphore(3)
+    urls = [f"url/{i}" for i in range(10)]
+    # create tasks and gather
+    pass
+
+asyncio.run(main())`,
+  solution: `import asyncio
+
+async def fetch(url, sem):
+    async with sem:
+        print(f"Fetching {url}")
+        await asyncio.sleep(1)  # simulate I/O
+        return f"result:{url}"
+
+async def main():
+    sem = asyncio.Semaphore(3)  # max 3 concurrent
+    urls = [f"url/{i}" for i in range(10)]
+    tasks = [asyncio.create_task(fetch(url, sem)) for url in urls]
+    results = await asyncio.gather(*tasks)
+    print(results)
+
+asyncio.run(main())`,
+  keyPoints: [
+    "Semaphore limits concurrency — async with sem blocks at limit",
+    "create_task() schedules eagerly; gather() waits for all",
+    "asyncio.Lock/Semaphore — NOT threading.Lock in async code",
+    "gather returns results in order of input tasks",
+  ]
+},
+
+{
+  title: "multiprocessing: Spawn Processes",
+  category: "concurrency",
+  description: "Create multiple processes, pass arguments, start and join them. Compare to threading.Thread.",
+  boilerplate: `import multiprocessing as mp
+
+def worker(name, count):
+    for i in range(count):
+        print(f"{name}: {i}")
+
+# Create 4 processes, start them, join them
+# (same API as threading.Thread)`,
+  solution: `import multiprocessing as mp
+import os
+
+def worker(name, count):
+    pid = os.getpid()
+    for i in range(count):
+        print(f"{name} (pid {pid}): {i}")
+
+if __name__ == "__main__":
+    procs = []
+    for i in range(4):
+        p = mp.Process(target=worker, args=(f"proc-{i}", 5))
+        procs.append(p)
+        p.start()
+
+    for p in procs:
+        p.join()
+
+    print("All processes done")`,
+  keyPoints: [
+    "Same API as threading: Process(target=, args=), .start(), .join()",
+    "if __name__ == '__main__' guard required (esp. on macOS/Windows spawn)",
+    "Each process has its own PID and memory space — no shared state by default",
+    "True parallelism — no GIL, so CPU-bound work actually runs in parallel",
+  ]
+},
+
+{
+  title: "multiprocessing: Pool",
+  category: "concurrency",
+  description: "Use Pool to parallelize a function across inputs. Use map, starmap, and initializer pattern.",
+  boilerplate: `import multiprocessing as mp
+
+def square(x):
+    return x * x
+
+# Use Pool to compute square for range(20)
+# Try: pool.map, pool.starmap, chunksize
+
+if __name__ == "__main__":
+    pass`,
+  solution: `import multiprocessing as mp
+import os
+
+_worker_id = None
+
+def init_worker(wid):
+    global _worker_id
+    _worker_id = wid
+
+def square(x):
+    return x * x
+
+def add(a, b):
+    return a + b
+
+if __name__ == "__main__":
+    num_workers = min(mp.cpu_count(), 4)
+
+    with mp.Pool(processes=num_workers) as pool:
+        # map: single-arg function over iterable
+        results = pool.map(square, range(20), chunksize=5)
+        print(f"map: {results}")
+
+        # starmap: multi-arg function over iterable of tuples
+        pairs = [(1, 2), (3, 4), (5, 6)]
+        results2 = pool.starmap(add, pairs)
+        print(f"starmap: {results2}")
+
+    # With initializer: runs once per worker process
+    with mp.Pool(processes=2, initializer=init_worker, initargs=(42,)) as pool:
+        results3 = pool.map(square, range(5))
+        print(f"with init: {results3}")`,
+  keyPoints: [
+    "pool.map(fn, iterable, chunksize) — like builtin map but parallel",
+    "pool.starmap for multi-arg functions: starmap(fn, [(a,b), (c,d)])",
+    "initializer runs once per worker — use for setting up shared refs/state",
+    "chunksize batches items per IPC call — reduces overhead for many small tasks",
+    "'with' block ensures pool.terminate() on exit",
+  ]
+},
+
+{
+  title: "multiprocessing: Shared State",
+  category: "concurrency",
+  description: "Share state between processes using Value, Array, and Manager. Processes have separate memory — sharing must be explicit.",
+  boilerplate: `import multiprocessing as mp
+
+# 1. Use Value('i', 0) + Lock for a shared counter
+# 2. Use Manager().dict() for a shared dictionary
+
+def increment(counter, lock, n):
+    pass
+
+if __name__ == "__main__":
+    pass`,
+  solution: `import multiprocessing as mp
+
+def increment(counter, lock, n):
+    for _ in range(n):
+        with lock:
+            counter.value += 1
+
+def collect_result(results_dict, key, value):
+    results_dict[key] = value
+
+if __name__ == "__main__":
+    # Shared Value + Lock
+    counter = mp.Value('i', 0)
+    lock = mp.Lock()
+
+    procs = [mp.Process(target=increment, args=(counter, lock, 10000))
+             for _ in range(4)]
+    for p in procs: p.start()
+    for p in procs: p.join()
+    print(f"Counter: {counter.value}")  # 40000
+
+    # Manager for complex shared objects
+    with mp.Manager() as mgr:
+        shared = mgr.dict()
+        procs = [mp.Process(target=collect_result, args=(shared, i, i*i))
+                 for i in range(5)]
+        for p in procs: p.start()
+        for p in procs: p.join()
+        print(f"Shared dict: {dict(shared)}")`,
+  keyPoints: [
+    "Value('i', 0): shared memory int. 'd' for float, 'c' for char",
+    "Must use Lock with Value — counter.value += 1 is NOT atomic across processes",
+    "Manager().dict()/list(): proxy objects that work across processes via IPC",
+    "Manager is slower (IPC overhead) but supports complex types; Value/Array is fast but limited",
+    "Unlike threading, nothing is shared by default — must explicitly pass shared objects",
+  ]
+},
+
+{
+  title: "multiprocessing: Queue and Pipe",
+  category: "concurrency",
+  description: "Inter-process communication using mp.Queue and mp.Pipe.",
+  boilerplate: `import multiprocessing as mp
+
+# 1. Producer/consumer with mp.Queue
+# 2. Two-way communication with mp.Pipe
+
+def producer(q, items):
+    pass
+
+def consumer(q):
+    pass
+
+if __name__ == "__main__":
+    pass`,
+  solution: `import multiprocessing as mp
+
+def producer(q, items):
+    for item in items:
+        q.put(item)
+    q.put(None)  # sentinel
+
+def consumer(q):
+    while True:
+        item = q.get()
+        if item is None:
+            break
+        print(f"Got: {item}")
+
+def pipe_sender(conn):
+    conn.send("hello from sender")
+    reply = conn.recv()
+    print(f"Sender got: {reply}")
+    conn.close()
+
+def pipe_receiver(conn):
+    msg = conn.recv()
+    print(f"Receiver got: {msg}")
+    conn.send("hello from receiver")
+    conn.close()
+
+if __name__ == "__main__":
+    # Queue: FIFO, multi-producer multi-consumer
+    q = mp.Queue(maxsize=5)
+    p1 = mp.Process(target=producer, args=(q, list(range(10))))
+    p2 = mp.Process(target=consumer, args=(q,))
+    p1.start(); p2.start()
+    p1.join(); p2.join()
+
+    # Pipe: two-way, exactly 2 endpoints
+    conn1, conn2 = mp.Pipe()
+    p3 = mp.Process(target=pipe_sender, args=(conn1,))
+    p4 = mp.Process(target=pipe_receiver, args=(conn2,))
+    p3.start(); p4.start()
+    p3.join(); p4.join()`,
+  keyPoints: [
+    "mp.Queue: thread/process-safe, multi-producer multi-consumer",
+    "mp.Pipe(): returns (conn1, conn2) — two-way, exactly 2 endpoints",
+    "Pipe is faster than Queue (no locking overhead) but only 2 processes",
+    "Queue uses pickle under the hood — objects must be picklable",
+    "Always use sentinels or q.join()/task_done() for clean shutdown",
+  ]
+},
+
+// ===================== DISTRIBUTED SYSTEMS =====================
+
+{
+  title: "Consistent Hashing",
+  category: "distributed",
+  description: "A hash ring with virtual nodes. Support add/remove node and key lookup.",
+  boilerplate: `import hashlib
+import bisect
+
+class HashRing:
+    def __init__(self, vnodes=150):
+        self.vnodes = vnodes
+        self.ring = []        # sorted hash positions
+        self.ring_map = {}    # hash -> node name
+        self.nodes = set()
+
+    def _hash(self, key):
+        return int(hashlib.sha256(key.encode()).hexdigest(), 16)
+
+    def add(self, node):
+        pass
+
+    def remove(self, node):
+        pass
+
+    def get(self, key):
+        # find clockwise-nearest node on ring
+        pass`,
+  solution: `import hashlib
+import bisect
+
+class HashRing:
+    def __init__(self, vnodes=150):
+        self.vnodes = vnodes
+        self.ring = []        # sorted hash positions
+        self.ring_map = {}    # hash -> node name
+        self.nodes = set()
+
+    def _hash(self, key):
+        return int(hashlib.sha256(key.encode()).hexdigest(), 16)
+
+    def add(self, node):
+        self.nodes.add(node)
+        for i in range(self.vnodes):
+            h = self._hash(f"{node}:vn{i}")
+            self.ring_map[h] = node
+            bisect.insort(self.ring, h)
+
+    def remove(self, node):
+        self.nodes.discard(node)
+        for i in range(self.vnodes):
+            h = self._hash(f"{node}:vn{i}")
+            del self.ring_map[h]
+            self.ring.remove(h)
+
+    def get(self, key):
+        if not self.ring: return None
+        h = self._hash(key)
+        idx = bisect.bisect_right(self.ring, h) % len(self.ring)
+        return self.ring_map[self.ring[idx]]`,
+  keyPoints: [
+    "Virtual nodes (150+) ensure even distribution",
+    "bisect_right + modulo wraps around the ring",
+    "On add/remove, only ~1/N of keys need to move",
+    "Used in: DynamoDB, Cassandra, load balancers",
+  ]
+},
+
+{
+  title: "Ring AllReduce",
+  category: "distributed",
+  description: "Simulate the ring AllReduce algorithm: scatter-reduce then allgather across N GPUs.",
+  boilerplate: `def ring_allreduce(gpu_data):
+    """gpu_data: list of lists, each GPU's tensor (same length)."""
+    n = len(gpu_data)
+    chunk_size = len(gpu_data[0]) // n
+
+    # Phase 1: Scatter-Reduce (N-1 steps)
+    # Each GPU sends one chunk to right neighbor, receiver adds
+
+    # Phase 2: AllGather (N-1 steps)
+    # Each GPU sends its reduced chunk to right neighbor
+    pass`,
+  solution: `def ring_allreduce(gpu_data):
+    """gpu_data: list of lists, each GPU's tensor (same length)."""
+    n = len(gpu_data)
+    chunk_size = len(gpu_data[0]) // n
+
+    def chunk(gpu, c):
+        return gpu_data[gpu][c*chunk_size:(c+1)*chunk_size]
+    def set_chunk(gpu, c, vals):
+        gpu_data[gpu][c*chunk_size:(c+1)*chunk_size] = vals
+
+    # Phase 1: Scatter-Reduce (N-1 steps)
+    for step in range(n - 1):
+        sends = {}
+        for i in range(n):
+            c = (i - step) % n
+            sends[i] = chunk(i, c)[:]
+        for i in range(n):
+            c = (i - step) % n
+            recv = sends[(i - 1) % n]
+            cur = chunk(i, c)
+            set_chunk(i, c, [a + b for a, b in zip(cur, recv)])
+
+    # Phase 2: AllGather (N-1 steps)
+    for step in range(n - 1):
+        sends = {}
+        for i in range(n):
+            c = (i - step + 1) % n
+            sends[i] = chunk(i, c)[:]
+        for i in range(n):
+            c = (i - step) % n
+            set_chunk(i, c, sends[(i - 1) % n])`,
+  keyPoints: [
+    "2(N-1) steps total: scatter-reduce + allgather",
+    "Each step: every GPU sends one chunk to its right neighbor",
+    "Bandwidth-optimal: each GPU sends 2(N-1)/N of tensor size total",
+    "After completion, all GPUs have the full reduced tensor",
+  ]
+},
+
+];
+
+// ===================== UI CODE =====================
+
+// ===================== THEME =====================
+const THEME_KEY = "code_practice_theme";
+function applyTheme(theme) {
+  document.body.classList.toggle("light", theme === "light");
+  document.getElementById("themeBtn").textContent = theme === "light" ? "\u2600" : "\u263D";
+  localStorage.setItem(THEME_KEY, theme);
+}
+function toggleTheme() {
+  applyTheme(document.body.classList.contains("light") ? "dark" : "light");
+}
+applyTheme(localStorage.getItem(THEME_KEY) || "dark");
+
+// ===================== API KEY PERSISTENCE =====================
+const API_KEY_STORAGE = "openrouter_api_key";
+const apiKeyInput = document.getElementById("apiKey");
+apiKeyInput.value = localStorage.getItem(API_KEY_STORAGE) || "";
+apiKeyInput.addEventListener("input", () => {
+  localStorage.setItem(API_KEY_STORAGE, apiKeyInput.value);
+});
+
+// ===================== LLM CHECK =====================
+async function checkCode() {
+  const apiKey = apiKeyInput.value.trim();
+  if (!apiKey) {
+    showFeedback("Enter your OpenRouter API key above.", "fail");
+    return;
+  }
+
+  const filtered = getFilteredSnippets();
+  const snippet = filtered[currentIdx];
+  const userCode = document.getElementById("userCode").value.trim();
+
+  if (!userCode || userCode === (snippet.boilerplate || "").trim()) {
+    showFeedback("Write your implementation first.", "fail");
+    return;
+  }
+
+  const btn = document.getElementById("checkBtn");
+  btn.classList.add("loading");
+  btn.textContent = "Checking...";
+  showFeedback("Evaluating your code...", "loading");
+
+  const prompt = `You are a code review assistant for interview prep. Compare the user's code to the reference solution.
+
+TASK: "${snippet.title}"
+DESCRIPTION: ${snippet.description}
+
+REFERENCE SOLUTION:
+\`\`\`python
+${snippet.solution}
+\`\`\`
+
+USER'S CODE:
+\`\`\`python
+${userCode}
+\`\`\`
+
+Evaluate the user's code:
+1. CORRECTNESS: Does it solve the problem correctly? Are there bugs?
+2. KEY CONCEPTS: Did they get the important parts right? (${snippet.keyPoints.join("; ")})
+3. VERDICT: "PASS" if functionally correct (even if style differs), "NEEDS WORK" if there are bugs or missing key concepts.
+
+Be concise. Start with the verdict on the first line. Then 2-4 bullet points of specific feedback. If PASS, note anything they did differently that's also valid. If NEEDS WORK, point out exactly what's wrong or missing.`;
+
+  try {
+    const resp = await fetch("https://openrouter.ai/api/v1/chat/completions", {
+      method: "POST",
+      headers: {
+        "Authorization": `Bearer ${apiKey}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        model: "google/gemini-3-flash-preview",
+        messages: [{ role: "user", content: prompt }],
+        max_tokens: 500,
+      }),
+    });
+
+    if (!resp.ok) {
+      const err = await resp.text();
+      throw new Error(`API error ${resp.status}: ${err}`);
+    }
+
+    const data = await resp.json();
+    const content = data.choices[0].message.content;
+    const first = content.trim().toUpperCase().split("\n")[0];
+    const isPass = first.includes("PASS") && !first.includes("NEEDS WORK");
+
+    showFeedback(content, isPass ? "pass" : "fail");
+
+    // Auto-mark done if pass
+    if (isPass) {
+      const id = getSnippetId(snippet);
+      if (!doneSet.has(id)) {
+        doneSet.add(id);
+        saveDone();
+        updateDoneUI();
+        updateProgress();
+      }
+    }
+  } catch (e) {
+    showFeedback(`Error: ${e.message}`, "fail");
+  } finally {
+    btn.classList.remove("loading");
+    btn.textContent = "Check";
+  }
+}
+
+function showFeedback(text, type) {
+  const panel = document.getElementById("feedbackPanel");
+  panel.className = "feedback-panel";
+  if (type === "pass" || type === "fail") panel.classList.add(type);
+  const title = type === "pass" ? "PASS" : type === "fail" ? "FEEDBACK" : "...";
+  panel.innerHTML = `<h4 class="${type}">${title}</h4>${escapeHtml(text)}`;
+}
+
+function escapeHtml(s) {
+  return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+// ===================== CHAT SIDEBAR =====================
+let chatHistory = []; // {role, content} for context
+
+function addChatBubble(role, text) {
+  const div = document.createElement("div");
+  div.className = `chat-msg ${role}`;
+  div.textContent = text;
+  document.getElementById("chatMessages").appendChild(div);
+  div.scrollIntoView({ behavior: "smooth" });
+}
+
+function clearChat() {
+  chatHistory = [];
+  document.getElementById("chatMessages").innerHTML = "";
+}
+
+async function sendChat() {
+  const input = document.getElementById("chatInput");
+  const msg = input.value.trim();
+  if (!msg) return;
+
+  const apiKey = apiKeyInput.value.trim();
+  if (!apiKey) {
+    addChatBubble("assistant", "Enter your OpenRouter API key first.");
+    return;
+  }
+
+  input.value = "";
+  addChatBubble("user", msg);
+
+  const filtered = getFilteredSnippets();
+  const snippet = filtered[currentIdx];
+  const userCode = document.getElementById("userCode").value.trim();
+
+  const systemMsg = `You are a helpful coding tutor. The student is working on this exercise:
+
+TASK: "${snippet.title}"
+DESCRIPTION: ${snippet.description}
+
+REFERENCE SOLUTION:
+\`\`\`python
+${snippet.solution}
+\`\`\`
+
+STUDENT'S CURRENT CODE:
+\`\`\`python
+${userCode || "(empty)"}
+\`\`\`
+
+KEY POINTS: ${snippet.keyPoints.join("; ")}
+
+Help them understand the concept. Give hints rather than full solutions when possible. Be concise.`;
+
+  chatHistory.push({ role: "user", content: msg });
+
+  const btn = document.getElementById("chatSendBtn");
+  btn.textContent = "...";
+  btn.disabled = true;
+
+  const loadingBubble = document.createElement("div");
+  loadingBubble.className = "chat-msg assistant loading-dots";
+  loadingBubble.textContent = "...";
+  document.getElementById("chatMessages").appendChild(loadingBubble);
+  loadingBubble.scrollIntoView({ behavior: "smooth" });
+
+  try {
+    const resp = await fetch("https://openrouter.ai/api/v1/chat/completions", {
+      method: "POST",
+      headers: {
+        "Authorization": `Bearer ${apiKey}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        model: "google/gemini-3-flash-preview",
+        messages: [
+          { role: "system", content: systemMsg },
+          ...chatHistory,
+        ],
+        max_tokens: 500,
+      }),
+    });
+
+    if (!resp.ok) throw new Error(`API error ${resp.status}`);
+    const data = await resp.json();
+    const reply = data.choices[0].message.content;
+    loadingBubble.remove();
+    chatHistory.push({ role: "assistant", content: reply });
+    addChatBubble("assistant", reply);
+  } catch (e) {
+    loadingBubble.remove();
+    addChatBubble("assistant", `Error: ${e.message}`);
+  } finally {
+    btn.textContent = "Send";
+    btn.disabled = false;
+  }
+}
+
+document.getElementById("chatInput").addEventListener("keydown", (e) => {
+  if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); sendChat(); }
+});
+
+// ===================== DONE TRACKING =====================
+const STORAGE_KEY = "code_practice_done";
+function loadDone() {
+  try { return new Set(JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]")); }
+  catch { return new Set(); }
+}
+function saveDone() { localStorage.setItem(STORAGE_KEY, JSON.stringify([...doneSet])); }
+let doneSet = loadDone();
+
+function getSnippetId(s) { return s.title; }
+
+function toggleDone() {
+  const filtered = getFilteredSnippets();
+  const id = getSnippetId(filtered[currentIdx]);
+  if (doneSet.has(id)) doneSet.delete(id); else doneSet.add(id);
+  saveDone(); updateDoneUI(); updateProgress();
+}
+function updateDoneUI() {
+  const filtered = getFilteredSnippets();
+  const isDone = doneSet.has(getSnippetId(filtered[currentIdx]));
+  document.getElementById("doneIndicator").textContent = isDone ? " [done]" : "";
+  const btn = document.getElementById("doneBtn");
+  btn.textContent = isDone ? "Undo Done" : "Mark Done";
+  btn.classList.toggle("active", isDone);
+}
+function updateProgress() {
+  const filtered = getFilteredSnippets();
+  const done = filtered.filter(s => doneSet.has(getSnippetId(s))).length;
+  document.getElementById("progressLabel").textContent = `${done} / ${filtered.length} done`;
+  document.getElementById("progressFill").style.width = filtered.length > 0 ? `${(done/filtered.length)*100}%` : "0%";
+}
+
+let currentIdx = 0, solutionVisible = false, keyPointsVisible = false, activeCategory = "all";
+
+function getCategories() { return ["all", ...new Set(snippets.map(s => s.category))]; }
+function renderCategoryFilters() {
+  const c = document.getElementById("categoryFilters"); c.innerHTML = "";
+  for (const cat of getCategories()) {
+    const btn = document.createElement("button");
+    btn.textContent = cat;
+    btn.className = cat === activeCategory ? "active" : "";
+    btn.onclick = () => { activeCategory = cat; currentIdx = 0; renderCategoryFilters(); render(); };
+    c.appendChild(btn);
+  }
+}
+function getFilteredSnippets() {
+  return activeCategory === "all" ? snippets : snippets.filter(s => s.category === activeCategory);
+}
+
+function render() {
+  const filtered = getFilteredSnippets();
+  if (!filtered.length) return;
+  currentIdx = Math.max(0, Math.min(currentIdx, filtered.length - 1));
+  const s = filtered[currentIdx];
+  document.getElementById("title").textContent = s.title;
+  document.getElementById("counter").textContent = `${currentIdx+1} / ${filtered.length}`;
+  document.getElementById("category").textContent = s.category;
+  document.getElementById("description").textContent = s.description;
+  document.getElementById("solutionCode").value = s.solution;
+  document.getElementById("userCode").value = s.boilerplate || "";
+  const kp = document.getElementById("keyPointsList"); kp.innerHTML = "";
+  for (const p of s.keyPoints) { const li = document.createElement("li"); li.textContent = p; kp.appendChild(li); }
+  updateSolutionVisibility(); updateDoneUI(); updateProgress();
+  keyPointsVisible = false; document.getElementById("keyPoints").classList.add("hidden");
+  document.getElementById("feedbackPanel").className = "feedback-panel hidden";
+  clearChat();
+}
+
+function updateSolutionVisibility() {
+  const pane = document.getElementById("solutionPane");
+  const area = document.getElementById("editorArea");
+  const btn = document.getElementById("toggleBtn");
+  pane.classList.toggle("hidden", !solutionVisible);
+  area.classList.toggle("solution-hidden", !solutionVisible);
+  btn.textContent = solutionVisible ? "Hide Solution" : "Show Solution";
+  btn.classList.toggle("active", solutionVisible);
+}
+function toggleSolution() { solutionVisible = !solutionVisible; updateSolutionVisibility(); }
+function toggleKeyPoints() { keyPointsVisible = !keyPointsVisible; document.getElementById("keyPoints").classList.toggle("hidden", !keyPointsVisible); }
+function nextSnippet() { const f = getFilteredSnippets(); currentIdx = (currentIdx+1) % f.length; render(); }
+function prevSnippet() { const f = getFilteredSnippets(); currentIdx = (currentIdx-1+f.length) % f.length; render(); }
+function randomSnippet() { const f = getFilteredSnippets(); let i; do { i = Math.floor(Math.random()*f.length); } while (i===currentIdx && f.length>1); currentIdx=i; render(); }
+function clearEditor() {
+  const filtered = getFilteredSnippets();
+  document.getElementById("userCode").value = filtered[currentIdx].boilerplate || "";
+}
+
+// Helper: insert text at cursor preserving undo history
+function insertAtCursor(ta, text) {
+  ta.focus();
+  document.execCommand("insertText", false, text);
+}
+
+// Helper: select range then replace preserving undo history
+function replaceRange(ta, from, to, text) {
+  ta.focus();
+  ta.selectionStart = from;
+  ta.selectionEnd = to;
+  document.execCommand("insertText", false, text);
+}
+
+document.getElementById("userCode").addEventListener("keydown", (e) => {
+  const ta = e.target;
+  const start = ta.selectionStart;
+  if (e.key === "Tab") {
+    e.preventDefault();
+    insertAtCursor(ta, "    ");
+  } else if (e.key === "Enter") {
+    e.preventDefault();
+    const val = ta.value;
+    const lineStart = val.lastIndexOf("\n", start - 1) + 1;
+    const line = val.substring(lineStart, start);
+    const indent = line.match(/^(\s*)/)[0];
+    const trimmed = line.trimEnd();
+    const extra = trimmed.endsWith(":") ? "    " : "";
+    insertAtCursor(ta, "\n" + indent + extra);
+  } else if (e.key === "x" && e.metaKey && ta.selectionStart === ta.selectionEnd) {
+    e.preventDefault();
+    const val = ta.value;
+    const lineStart = val.lastIndexOf("\n", start - 1) + 1;
+    let lineEnd = val.indexOf("\n", start);
+    if (lineEnd === -1) lineEnd = val.length;
+    else lineEnd += 1;
+    const line = val.substring(lineStart, lineEnd);
+    navigator.clipboard.writeText(line);
+    replaceRange(ta, lineStart, lineEnd, "");
+  }
+});
+
+renderCategoryFilters(); render();
+</script>
+</body>
+</html>
