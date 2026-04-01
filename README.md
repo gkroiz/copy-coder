@@ -1,4 +1,4 @@
-# Code Rewrite Practice
+# Copy Coder
 
 A single-page app for practicing coding patterns by rewriting reference implementations from memory. Built for interview prep.
 
